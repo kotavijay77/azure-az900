@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AZ-900 Study Hub — 60-Day Accelerated Plan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { height: 100%; }
+    body {
+      background: #0a0a1a;
+      color: #e8e8f0;
+      font-family: 'Lora', Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+    input[type=date]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
+    input, textarea, button { font-family: inherit; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.28s ease forwards; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+/* ─── DATA ─────────────────────────────────────────────────────────────────── */
+
+const WEEKLY_GOAL = 14;
+const TOTAL_DAYS  = 60;
+const STORAGE_KEY = "az900-study-hub-v1";
+
+const PLAN = [
+  {
+    week:1, days:"Days 1–7", theme:"Cloud Foundations", color:"#00B4D8", icon:"☁️",
+    topics:[
+      "What is cloud computing? IaaS, PaaS, SaaS explained",
+      "Public, Private, and Hybrid cloud models",
+      "Core benefits: scalability, elasticity, agility, high availability",
+      "CapEx vs OpEx — shifting to consumption-based spending",
+    ],
+    exercises:[
+      "Sign up for a free Azure account at portal.azure.com",
+      "Sketch a diagram showing IaaS vs PaaS vs SaaS with real-world examples",
+      "Compare AWS S3 vs Azure Blob Storage naming — notice the parallels",
+    ],
+    questions:[
+      "If a startup needs a web app without managing servers, which model fits best and why?",
+      "How does elasticity differ from scalability? Give a real analogy.",
+      "Why would a hospital choose a hybrid cloud over a full public cloud?",
+    ],
+    resources:[
+      {label:"Microsoft Learn: Cloud Concepts", url:"https://learn.microsoft.com/en-us/training/paths/azure-fundamentals-describe-cloud-concepts/"},
+      {label:"Azure Free Account", url:"https://azure.microsoft.com/free"},
+    ],
+  },
+  {
+    week:2, days:"Days 8–14", theme:"Azure Architecture & Global Infrastructure", color:"#0077B6", icon:"🏗️",
+    topics:[
+      "Azure Regions, Region Pairs, and Sovereign Regions",
+      "Availability Zones and Availability Sets",
+      "Resource Groups, Subscriptions, Management Groups",
+      "Azure Resource Manager (ARM) overview",
+    ],
+    exercises:[
+      "Explore the Azure global infrastructure map at infrastructuremap.microsoft.com",
+      "Create a Resource Group in the portal — name it 'AZ900-Lab'",
+      "Draw a hierarchy: Management Group → Subscription → Resource Group → Resource",
+    ],
+    questions:[
+      "Why does Azure pair regions geographically? What disaster scenario does this address?",
+      "What's the difference between an Availability Zone and an Availability Set?",
+      "Why would an enterprise need multiple subscriptions under one management group?",
+    ],
+    resources:[
+      {label:"Azure Regions & Availability Zones", url:"https://learn.microsoft.com/en-us/azure/reliability/availability-zones-overview"},
+      {label:"Azure Global Infrastructure Map", url:"https://infrastructuremap.microsoft.com"},
+    ],
+  },
+  {
+    week:3, days:"Days 15–21", theme:"Core Azure Services — Compute", color:"#0096C7", icon:"⚙️",
+    topics:[
+      "Azure Virtual Machines — types, sizing, VM Scale Sets",
+      "Azure App Service — Web Apps, API Apps",
+      "Azure Functions — serverless compute model",
+      "Azure Container Instances & Azure Kubernetes Service (AKS) intro",
+    ],
+    exercises:[
+      "Deploy a free-tier Linux VM in Azure portal, then delete it (avoid charges!)",
+      "Deploy a simple Hello World App Service using the Azure portal",
+      "Write a comparison table: VM vs App Service vs Functions vs AKS",
+    ],
+    questions:[
+      "When would you choose Azure Functions over App Service? Think about billing and trigger types.",
+      "What problem does VM Scale Sets solve that a single VM cannot?",
+      "Containers vs VMs — what does 'isolation' mean differently in each?",
+    ],
+    resources:[
+      {label:"Azure Compute Fundamentals", url:"https://learn.microsoft.com/en-us/training/paths/az-900-describe-azure-compute-networking-services/"},
+      {label:"Azure Pricing Calculator", url:"https://azure.microsoft.com/en-us/pricing/calculator/"},
+    ],
+  },
+  {
+    week:4, days:"Days 22–28", theme:"Storage & Networking", color:"#48CAE4", icon:"🗄️",
+    topics:[
+      "Azure Blob, File, Queue, Table, and Disk Storage",
+      "Storage redundancy: LRS, ZRS, GRS, GZRS",
+      "Azure Virtual Networks (VNets), Subnets, Peering",
+      "Azure Load Balancer, VPN Gateway, ExpressRoute, CDN",
+    ],
+    exercises:[
+      "Create a Storage Account and upload a file to Blob storage",
+      "Compare LRS vs GRS pricing for 1TB — what's the cost trade-off?",
+      "Draw a network diagram: On-premise → VPN Gateway → Azure VNet",
+    ],
+    questions:[
+      "A company's data must stay in one region for compliance. Which redundancy option fits?",
+      "What's the difference between a VPN Gateway and ExpressRoute? When does each make sense?",
+      "Why would you choose Azure CDN for a global e-commerce site?",
+    ],
+    resources:[
+      {label:"Azure Storage Overview", url:"https://learn.microsoft.com/en-us/azure/storage/common/storage-introduction"},
+      {label:"Azure Networking Fundamentals", url:"https://learn.microsoft.com/en-us/training/modules/azure-networking-fundamentals/"},
+    ],
+  },
+  {
+    week:5, days:"Days 29–35", theme:"Identity, Access & Security", color:"#7B2FBE", icon:"🔐",
+    topics:[
+      "Azure Active Directory (Entra ID) — users, groups, tenants",
+      "Authentication vs Authorization, MFA, SSO, Conditional Access",
+      "Azure RBAC — roles, scope, built-in vs custom roles",
+      "Zero Trust model and Defense-in-Depth strategy",
+    ],
+    exercises:[
+      "Create a new user in Azure Entra ID (portal > Entra ID > Users)",
+      "Assign the 'Reader' RBAC role to your new user on your AZ900-Lab resource group",
+      "Map out the Defense-in-Depth layers from physical to application",
+    ],
+    questions:[
+      "What's the difference between authentication and authorization? Use a hotel key card analogy.",
+      "Why is the principle of least privilege critical in RBAC design?",
+      "How does Conditional Access go beyond simple MFA?",
+    ],
+    resources:[
+      {label:"Azure AD / Entra ID Fundamentals", url:"https://learn.microsoft.com/en-us/training/modules/azure-ad-fundamentals/"},
+      {label:"Zero Trust Security Model", url:"https://learn.microsoft.com/en-us/security/zero-trust/zero-trust-overview"},
+    ],
+  },
+  {
+    week:6, days:"Days 36–42", theme:"Azure Security & Compliance Tools", color:"#9D4EDD", icon:"🛡️",
+    topics:[
+      "Microsoft Defender for Cloud — security posture & threat protection",
+      "Azure Key Vault — secrets, keys, and certificate management",
+      "Azure DDoS Protection — Basic vs Standard",
+      "Azure Firewall, Network Security Groups (NSGs)",
+    ],
+    exercises:[
+      "Review the Secure Score in Microsoft Defender for Cloud",
+      "Create a Key Vault and store a sample secret",
+      "Compare NSG vs Azure Firewall — build a table of use cases",
+    ],
+    questions:[
+      "Why is storing secrets in code dangerous, and how does Key Vault solve this?",
+      "What's the difference between DDoS Basic and DDoS Standard? What justifies the cost?",
+      "How does Microsoft Defender for Cloud help with compliance, not just security?",
+    ],
+    resources:[
+      {label:"Microsoft Defender for Cloud", url:"https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-cloud-introduction"},
+      {label:"Azure Key Vault Overview", url:"https://learn.microsoft.com/en-us/azure/key-vault/general/overview"},
+    ],
+  },
+  {
+    week:7, days:"Days 43–49", theme:"Cost Management & Governance", color:"#F77F00", icon:"💰",
+    topics:[
+      "Azure Cost Management + Billing — budgets, alerts, cost analysis",
+      "Azure Pricing Calculator vs TCO Calculator",
+      "Azure Policy, Blueprints, and resource tagging",
+      "Microsoft Purview — data governance overview",
+    ],
+    exercises:[
+      "Use the TCO Calculator to estimate 3-year savings for a hypothetical on-prem workload",
+      "Set a budget alert on your subscription ($1 threshold for practice)",
+      "Create an Azure Policy to enforce a tag (e.g. 'Environment') on all resources",
+    ],
+    questions:[
+      "How does Azure Policy differ from RBAC? Can you use both together?",
+      "A CFO asks why the Azure bill spiked. Walk through the steps you'd take in Cost Management.",
+      "What's the difference between a Budget and a Spending Limit in Azure?",
+    ],
+    resources:[
+      {label:"Azure Cost Management", url:"https://learn.microsoft.com/en-us/azure/cost-management-billing/cost-management-billing-overview"},
+      {label:"Azure Pricing Calculator", url:"https://azure.microsoft.com/en-us/pricing/calculator/"},
+      {label:"TCO Calculator", url:"https://azure.microsoft.com/en-us/pricing/tco/calculator/"},
+    ],
+  },
+  {
+    week:8, days:"Days 50–60", theme:"Monitoring, SLAs & Exam Sprint", color:"#2DC653", icon:"🎯",
+    topics:[
+      "Azure Monitor, Log Analytics, Application Insights",
+      "Azure Service Health and Azure Advisor",
+      "SLAs — understanding uptime %, composite SLAs",
+      "Full exam domain review + practice tests",
+    ],
+    exercises:[
+      "Calculate composite SLA: App Service (99.95%) + SQL DB (99.99%) + Storage (99.9%)",
+      "Enable Diagnostics on a resource and explore Log Analytics queries",
+      "Take 2 full practice exams — aim for 80%+ before scheduling the real exam",
+    ],
+    questions:[
+      "If a system has 3 components each at 99.9% SLA, what's the composite SLA? Is this acceptable?",
+      "How does Azure Advisor differ from Defender for Cloud? What overlaps exist?",
+      "You have 4 days left before the exam. How would you prioritize your review time?",
+    ],
+    resources:[
+      {label:"MeasureUp AZ-900 Practice Tests", url:"https://www.measureup.com"},
+      {label:"Whizlabs AZ-900 Practice Tests", url:"https://www.whizlabs.com/microsoft-azure-certification-az-900/"},
+      {label:"AZ-900 Exam Skills Outline", url:"https://learn.microsoft.com/en-us/certifications/exams/az-900/"},
+    ],
+  },
+];
+
+const DAILY_QA = [
+  {q:"Recall",     p:"Without looking at your notes, explain today's main concept in 2 sentences."},
+  {q:"Analogy",    p:"Create a non-tech analogy for what you learned today."},
+  {q:"Apply",      p:"Describe a real business scenario where this concept solves a problem."},
+  {q:"Challenge",  p:"What's the biggest limitation or trade-off of this Azure service/concept?"},
+  {q:"Connect",    p:"How does today's topic connect to something you learned in a previous week?"},
+  {q:"Exam Angle", p:"Write one exam-style multiple choice question about today's topic."},
+];
+
+const MOODS       = ["😴","😐","🙂","😊","🔥"];
+const MOOD_LABELS = ["Tired","Okay","Good","Great","On fire!"];
+
+/* ─── HELPERS ───────────────────────────────────────────────────────────────── */
+
+const pad      = n => String(n).padStart(2,"0");
+const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const fmtDate  = iso => { const [y,m,d]=iso.split("-"); return new Date(y,m-1,d).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); };
+const weekOf   = (start,date) => { if(!start)return 1; const ms=new Date(date)-new Date(start); return Math.min(8,Math.max(1,Math.floor(ms/86400000/7)+1)); };
+const store    = { get:(k)=>{ try{return JSON.parse(localStorage.getItem(k));}catch{return null;} }, set:(k,v)=>{ try{localStorage.setItem(k,JSON.stringify(v));}catch{} } };
+
+/* ─── STYLE TOKENS ──────────────────────────────────────────────────────────── */
+
+const T = {
+  mono: "'JetBrains Mono', monospace",
+  serif: "'Playfair Display', serif",
+  body: "'Lora', Georgia, serif",
+  input: {
+    width:"100%", background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.12)",
+    borderRadius:"8px", padding:"10px 12px", color:"#e8e8f0", fontSize:"14px",
+    fontFamily:"'Lora',Georgia,serif", boxSizing:"border-box", outline:"none",
+  },
+  label: { fontSize:"10px", fontFamily:"'JetBrains Mono',monospace", letterSpacing:"1px", opacity:0.5, marginBottom:"6px", textTransform:"uppercase", display:"block" },
+  micro: { fontSize:"9px", fontFamily:"'JetBrains Mono',monospace", letterSpacing:"2px", opacity:0.45 },
+};
+
+/* ─── ROOT ──────────────────────────────────────────────────────────────────── */
+
+function App() {
+  const [screen,       setScreen]       = useState("plan");
+  const [sessions,     setSessions]     = useState({});
+  const [startDate,    setStartDate]    = useState(null);
+  const [checkedItems, setCheckedItems] = useState({});
+  const [loaded,       setLoaded]       = useState(false);
+
+  useEffect(() => {
+    const saved = store.get(STORAGE_KEY);
+    setSessions(saved?.sessions     || {});
+    setStartDate(saved?.startDate   || todayISO());
+    setCheckedItems(saved?.checkedItems || {});
+    setLoaded(true);
+  }, []);
+
+  const persist = useCallback((ns, sd, ci) => store.set(STORAGE_KEY, {sessions:ns, startDate:sd, checkedItems:ci}), []);
+
+  const saveSession   = s => { const ns={...sessions,[s.date]:s}; setSessions(ns); persist(ns,startDate,checkedItems); };
+  const deleteSession = k => { const ns={...sessions}; delete ns[k]; setSessions(ns); persist(ns,startDate,checkedItems); };
+  const toggleCheck   = k => { const ci={...checkedItems,[k]:!checkedItems[k]}; setCheckedItems(ci); persist(sessions,startDate,ci); };
+
+  const all         = Object.values(sessions).sort((a,b)=>b.date.localeCompare(a.date));
+  const totalHours  = all.reduce((s,x)=>s+x.hours, 0);
+  const currentWeek = weekOf(startDate, todayISO());
+  const accent      = PLAN[Math.min(currentWeek-1,7)].color;
+  const weeklyHours = Array.from({length:8},(_,i)=>all.filter(s=>s.week===i+1).reduce((sum,s)=>sum+s.hours,0));
+  const thisWeekHrs = weeklyHours[currentWeek-1]||0;
+  const weekGoalPct = Math.min(100,Math.round((thisWeekHrs/WEEKLY_GOAL)*100));
+  const overallPct  = Math.min(100,Math.round((totalHours/(WEEKLY_GOAL*8))*100));
+  const streak = (() => {
+    let s=0, d=new Date();
+    while(true){ const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; if(sessions[k]){s++;d.setDate(d.getDate()-1);}else break; }
+    return s;
+  })();
+
+  if (!loaded) return (
+    <div style={{height:"100vh",display:"flex",alignItems:"center",justifyContent:"center",
+      fontFamily:T.mono,fontSize:"13px",color:"rgba(255,255,255,0.4)",
+      background:"linear-gradient(135deg,#0a0a1a,#0d1b2a)"}}>
+      Loading your study hub…
+    </div>
+  );
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",height:"100vh",overflow:"hidden",
+      background:"linear-gradient(160deg,#0a0a1a 0%,#0c1520 55%,#0a0a1a 100%)"}}>
+
+      {/* HEADER */}
+      <header style={{flexShrink:0, padding:"16px 20px 13px",
+        background:`linear-gradient(135deg,${accent}b0 0%,rgba(8,18,30,0.98) 100%)`,
+        borderBottom:`1px solid ${accent}25`, boxShadow:`0 2px 24px ${accent}14`}}>
+        <div style={{...T.micro,marginBottom:"3px"}}>AZ-900 · 60-DAY ACCELERATED PLAN</div>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",flexWrap:"wrap",marginBottom:"11px"}}>
+          <h1 style={{fontFamily:T.serif,fontSize:"clamp(16px,4vw,21px)",fontWeight:700,lineHeight:1.1}}>
+            {PLAN[Math.min(currentWeek-1,7)].icon} AZ-900 Study Hub
+          </h1>
+          <div style={{display:"flex",gap:"6px",flexWrap:"wrap"}}>
+            {[
+              [`${totalHours.toFixed(1)}h`,"total"],
+              [`${thisWeekHrs.toFixed(1)}/${WEEKLY_GOAL}h`,"this week"],
+              [`${streak} 🔥`,"streak"],
+            ].map(([v,l])=>(
+              <div key={l} style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.1)",
+                borderRadius:"7px",padding:"4px 10px",textAlign:"center"}}>
+                <div style={{fontSize:"12px",fontWeight:700,fontFamily:T.mono}}>{v}</div>
+                <div style={{fontSize:"8px",opacity:0.45,fontFamily:T.mono}}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div style={{display:"flex",justifyContent:"space-between",...T.micro,marginBottom:"4px"}}>
+            <span>WEEK {currentWeek} OF 8</span><span>{weekGoalPct}% of {WEEKLY_GOAL}h goal</span>
+          </div>
+          <div style={{background:"rgba(255,255,255,0.08)",borderRadius:"3px",height:"4px"}}>
+            <div style={{background:weekGoalPct>=100?"#2DC653":accent,borderRadius:"3px",
+              height:"100%",width:`${weekGoalPct}%`,transition:"width 0.5s ease"}}/>
+          </div>
+        </div>
+      </header>
+
+      {/* MAIN */}
+      <main style={{flex:1,overflowY:"auto",overflowX:"hidden"}}>
+        {screen==="plan"    && <PlanScreen    checkedItems={checkedItems} toggleCheck={toggleCheck} currentWeek={currentWeek}/>}
+        {screen==="tracker" && <TrackerScreen sessions={sessions} startDate={startDate} saveSession={saveSession} deleteSession={deleteSession} accent={accent}/>}
+        {screen==="stats"   && <StatsScreen   all={all} totalHours={totalHours} weeklyHours={weeklyHours} currentWeek={currentWeek} overallPct={overallPct} streak={streak} accent={accent}/>}
+      </main>
+
+      {/* BOTTOM NAV */}
+      <nav style={{flexShrink:0,display:"flex",background:"rgba(6,10,20,0.98)",
+        borderTop:"1px solid rgba(255,255,255,0.07)",boxShadow:"0 -4px 20px rgba(0,0,0,0.5)"}}>
+        {[["plan","📚","Plan"],["tracker","✏️","Log"],["stats","📈","Stats"]].map(([id,icon,lbl])=>(
+          <button key={id} onClick={()=>setScreen(id)} style={{
+            flex:1,padding:"10px 6px 8px",background:"transparent",border:"none",
+            borderTop:`2px solid ${screen===id?accent:"transparent"}`,
+            color:screen===id?accent:"rgba(255,255,255,0.35)",
+            cursor:"pointer",fontFamily:T.mono,fontSize:"10px",letterSpacing:"0.5px",
+            transition:"all 0.18s",
+          }}>
+            <div style={{fontSize:"18px",marginBottom:"2px"}}>{icon}</div>{lbl}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+/* ─── PLAN SCREEN ───────────────────────────────────────────────────────────── */
+
+function PlanScreen({ checkedItems, toggleCheck, currentWeek }) {
+  const [aw, setAw] = useState(currentWeek-1);
+  const [tab, setTab] = useState("topics");
+  const [qaOpen, setQaOpen] = useState(false);
+  const week    = PLAN[aw];
+  const doneEx  = Object.values(checkedItems).filter(Boolean).length;
+  const totalEx = PLAN.length*3;
+  const prog    = Math.round((doneEx/totalEx)*100);
+
+  return (
+    <div className="fade-up" style={{paddingBottom:"16px"}}>
+
+      {/* Progress strip */}
+      <div style={{padding:"8px 20px",background:"rgba(255,255,255,0.015)",borderBottom:"1px solid rgba(255,255,255,0.05)"}}>
+        <div style={{display:"flex",justifyContent:"space-between",...T.micro,marginBottom:"4px"}}>
+          <span>EXERCISE PROGRESS</span><span>{doneEx}/{totalEx} · {prog}%</span>
+        </div>
+        <div style={{background:"rgba(255,255,255,0.07)",borderRadius:"3px",height:"3px"}}>
+          <div style={{background:"linear-gradient(90deg,#00B4D8,#2DC653)",borderRadius:"3px",height:"100%",width:`${prog}%`,transition:"width 0.4s"}}/>
+        </div>
+      </div>
+
+      {/* Week pills */}
+      <div style={{padding:"11px 20px 0",overflowX:"auto"}}>
+        <div style={{display:"flex",gap:"6px",minWidth:"max-content",paddingBottom:"4px"}}>
+          {PLAN.map((w,i)=>(
+            <button key={i} onClick={()=>{setAw(i);setTab("topics");}} style={{
+              padding:"5px 11px",borderRadius:"7px",cursor:"pointer",
+              fontFamily:T.mono,fontSize:"10px",whiteSpace:"nowrap",transition:"all 0.18s",border:"none",
+              background:aw===i?`${w.color}22`:"rgba(255,255,255,0.05)",
+              color:aw===i?w.color:"rgba(255,255,255,0.4)",
+              outline:aw===i?`1px solid ${w.color}`:"1px solid rgba(255,255,255,0.08)",
+            }}>
+              {w.icon} W{i+1}{i===currentWeek-1?" ·now":""}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Week card */}
+      <div style={{padding:"11px 20px"}}>
+        <div style={{border:`1px solid ${week.color}28`,borderRadius:"14px",
+          background:`linear-gradient(135deg,${week.color}0c 0%,rgba(9,14,24,0.8) 100%)`,overflow:"hidden"}}>
+
+          <div style={{padding:"14px 18px 12px",borderBottom:`1px solid ${week.color}15`}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:"10px",flexWrap:"wrap"}}>
+              <div>
+                <div style={{...T.micro,color:week.color,marginBottom:"4px"}}>WEEK {aw+1} · {week.days}</div>
+                <h2 style={{fontFamily:T.serif,fontSize:"clamp(15px,4vw,20px)",fontWeight:700,lineHeight:1.2}}>
+                  {week.icon} {week.theme}
+                </h2>
+              </div>
+              <span style={{background:`${week.color}18`,border:`1px solid ${week.color}38`,borderRadius:"6px",
+                padding:"3px 9px",fontSize:"10px",color:week.color,fontFamily:T.mono,whiteSpace:"nowrap",flexShrink:0}}>
+                14 hrs/week
+              </span>
+            </div>
+          </div>
+
+          {/* Tabs */}
+          <div style={{display:"flex",borderBottom:`1px solid ${week.color}12`,overflowX:"auto"}}>
+            {[["topics","📚 Topics"],["exercises","🧪 Lab"],["questions","🤔 Study Qs"],["resources","🔗 Links"]].map(([id,lbl])=>(
+              <button key={id} onClick={()=>setTab(id)} style={{
+                padding:"9px 14px",background:"transparent",border:"none",cursor:"pointer",
+                fontFamily:T.mono,fontSize:"11px",whiteSpace:"nowrap",transition:"all 0.18s",
+                borderBottom:`2px solid ${tab===id?week.color:"transparent"}`,
+                color:tab===id?week.color:"rgba(255,255,255,0.35)",
+              }}>{lbl}</button>
+            ))}
+          </div>
+
+          <div style={{padding:"14px 18px"}}>
+            {tab==="topics" && (
+              <div>
+                <div style={{...T.micro,marginBottom:"11px"}}>WHAT YOU'LL LEARN THIS WEEK</div>
+                {week.topics.map((t,i)=>(
+                  <div key={i} style={{display:"flex",alignItems:"flex-start",gap:"10px",padding:"9px 0",
+                    borderBottom:i<week.topics.length-1?"1px solid rgba(255,255,255,0.05)":"none"}}>
+                    <div style={{width:"19px",height:"19px",borderRadius:"50%",flexShrink:0,marginTop:"2px",
+                      background:`${week.color}1c`,border:`1px solid ${week.color}48`,
+                      display:"flex",alignItems:"center",justifyContent:"center",
+                      fontSize:"10px",color:week.color,fontFamily:T.mono}}>{i+1}</div>
+                    <span style={{fontSize:"13px",lineHeight:1.6}}>{t}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {tab==="exercises" && (
+              <div>
+                <div style={{...T.micro,marginBottom:"11px"}}>HANDS-ON PRACTICE · tap to check off</div>
+                {week.exercises.map((e,i)=>{
+                  const k=`ex-${PLAN.indexOf(week)}-${i}`;
+                  const done=!!checkedItems[k];
+                  return (
+                    <div key={i} onClick={()=>toggleCheck(k)} style={{
+                      display:"flex",alignItems:"flex-start",gap:"10px",padding:"11px 13px",
+                      borderRadius:"9px",marginBottom:"7px",cursor:"pointer",transition:"all 0.18s",userSelect:"none",
+                      background:done?`${week.color}10`:"rgba(255,255,255,0.03)",
+                      border:`1px solid ${done?week.color+"35":"rgba(255,255,255,0.07)"}`,
+                    }}>
+                      <div style={{width:"17px",height:"17px",borderRadius:"4px",flexShrink:0,marginTop:"2px",transition:"all 0.18s",
+                        border:`2px solid ${done?week.color:"rgba(255,255,255,0.2)"}`,
+                        background:done?week.color:"transparent",
+                        display:"flex",alignItems:"center",justifyContent:"center",fontSize:"10px",color:"#fff",fontWeight:700}}>
+                        {done?"✓":""}
+                      </div>
+                      <span style={{fontSize:"13px",lineHeight:1.55,opacity:done?0.4:0.88,textDecoration:done?"line-through":"none"}}>{e}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {tab==="questions" && (
+              <div>
+                <div style={{...T.micro,marginBottom:"11px"}}>THOUGHT-PROVOKING STUDY QUESTIONS</div>
+                {week.questions.map((q,i)=>(
+                  <div key={i} style={{padding:"12px 14px",borderRadius:"9px",marginBottom:"9px",
+                    background:"rgba(255,255,255,0.025)",borderLeft:`3px solid ${week.color}`,
+                    border:`1px solid ${week.color}18`}}>
+                    <div style={{...T.micro,color:week.color,marginBottom:"5px"}}>Q{i+1}</div>
+                    <p style={{margin:0,fontSize:"13px",lineHeight:1.65}}>{q}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {tab==="resources" && (
+              <div>
+                <div style={{...T.micro,marginBottom:"11px"}}>RECOMMENDED RESOURCES</div>
+                {week.resources.map((r,i)=>(
+                  <a key={i} href={r.url} target="_blank" rel="noopener noreferrer"
+                    style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",
+                      padding:"11px 13px",borderRadius:"9px",marginBottom:"7px",textDecoration:"none",
+                      color:"#e8e8f0",transition:"all 0.18s",
+                      background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.07)"}}
+                    onMouseEnter={e=>{e.currentTarget.style.borderColor=week.color+"55";e.currentTarget.style.background=week.color+"0d";}}
+                    onMouseLeave={e=>{e.currentTarget.style.borderColor="rgba(255,255,255,0.07)";e.currentTarget.style.background="rgba(255,255,255,0.03)";}}>
+                    <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+                      <span>🔗</span>
+                      <span style={{fontSize:"13px"}}>{r.label}</span>
+                    </div>
+                    <span style={{opacity:0.3,fontFamily:T.mono,fontSize:"12px"}}>→</span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Q&A accordion */}
+      <div style={{padding:"0 20px 12px"}}>
+        <button onClick={()=>setQaOpen(v=>!v)} style={{
+          width:"100%",padding:"12px 16px",borderRadius:"11px",cursor:"pointer",border:"none",
+          background:"rgba(255,215,0,0.05)",outline:"1px solid rgba(255,215,0,0.2)",
+          color:"#e8e8f0",textAlign:"left",display:"flex",justifyContent:"space-between",
+          alignItems:"center",transition:"background 0.18s",
+        }}
+          onMouseEnter={e=>e.currentTarget.style.background="rgba(255,215,0,0.08)"}
+          onMouseLeave={e=>e.currentTarget.style.background="rgba(255,215,0,0.05)"}>
+          <div>
+            <div style={{...T.micro,color:"#FFD700",marginBottom:"2px"}}>DAILY RITUAL</div>
+            <div style={{fontSize:"14px",fontFamily:T.serif,fontWeight:600}}>🗣️ Conversational Q&A Framework</div>
+          </div>
+          <span style={{fontSize:"15px",color:"#FFD700",transition:"transform 0.2s",display:"block",
+            transform:qaOpen?"rotate(180deg)":"rotate(0deg)"}}>⌄</span>
+        </button>
+        {qaOpen && (
+          <div style={{marginTop:"6px",border:"1px solid rgba(255,215,0,0.12)",borderRadius:"11px",
+            background:"rgba(255,215,0,0.025)",overflow:"hidden"}}>
+            <div style={{padding:"7px 16px 5px",...T.micro,borderBottom:"1px solid rgba(255,215,0,0.08)"}}>
+              RUN THESE 6 PROMPTS AFTER EVERY STUDY SESSION
+            </div>
+            <div style={{padding:"9px 16px 12px",display:"grid",gap:"6px"}}>
+              {DAILY_QA.map((item,i)=>(
+                <div key={i} style={{display:"flex",gap:"9px",alignItems:"flex-start",
+                  padding:"9px 11px",borderRadius:"7px",
+                  background:"rgba(255,215,0,0.04)",border:"1px solid rgba(255,215,0,0.07)"}}>
+                  <span style={{background:"rgba(255,215,0,0.12)",outline:"1px solid rgba(255,215,0,0.22)",
+                    borderRadius:"4px",padding:"2px 7px",fontSize:"9px",fontFamily:T.mono,
+                    color:"#FFD700",whiteSpace:"nowrap",flexShrink:0,letterSpacing:"0.5px"}}>{item.q}</span>
+                  <p style={{margin:0,fontSize:"12px",lineHeight:1.55,opacity:0.78}}>{item.p}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Exam tips */}
+      <div style={{padding:"0 20px 24px"}}>
+        <div style={{border:"1px solid rgba(45,198,83,0.16)",borderRadius:"11px",
+          background:"rgba(45,198,83,0.04)",padding:"14px 17px"}}>
+          <div style={{...T.micro,color:"#2DC653",marginBottom:"9px"}}>TUTOR'S EXAM TIPS</div>
+          {[
+            "🎯 AZ-900 tests understanding, not memorization. Always think 'why' not just 'what'.",
+            "⏱️ Schedule the exam before finishing the plan — it creates healthy urgency.",
+            "📝 Microsoft Learn is the authoritative source — match its terminology exactly.",
+            "🔄 Revisit earlier weeks' questions after Week 5 — you'll see them differently.",
+          ].map((t,i,a)=>(
+            <div key={i} style={{fontSize:"12px",lineHeight:1.65,opacity:0.8,
+              paddingBottom:i<a.length-1?"8px":"0",marginBottom:i<a.length-1?"8px":"0",
+              borderBottom:i<a.length-1?"1px solid rgba(45,198,83,0.09)":"none"}}>{t}</div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── TRACKER SCREEN ────────────────────────────────────────────────────────── */
+
+function TrackerScreen({ sessions, startDate, saveSession, deleteSession, accent }) {
+  const [sub,        setSub]        = useState("log");
+  const [date,       setDate]       = useState(todayISO());
+  const [hours,      setHours]      = useState("");
+  const [topic,      setTopic]      = useState("");
+  const [mood,       setMood]       = useState(3);
+  const [note,       setNote]       = useState("");
+  const [saved,      setSaved]      = useState(false);
+  const [editingKey, setEditingKey] = useState(null);
+
+  const all = Object.values(sessions).sort((a,b)=>b.date.localeCompare(a.date));
+
+  function log() {
+    if(!hours||isNaN(parseFloat(hours))||parseFloat(hours)<=0) return;
+    const key=editingKey||date;
+    saveSession({date:key,hours:parseFloat(hours),topic,mood,note,week:weekOf(startDate,key)});
+    setSaved(true); setEditingKey(null);
+    setTimeout(()=>setSaved(false),2200);
+    setHours(""); setTopic(""); setMood(3); setNote("");
+  }
+  function edit(s) {
+    setEditingKey(s.date); setDate(s.date); setHours(String(s.hours));
+    setTopic(s.topic||""); setMood(s.mood??3); setNote(s.note||""); setSub("log");
+  }
+
+  return (
+    <div className="fade-up">
+      <div style={{display:"flex",background:"rgba(0,0,0,0.18)",borderBottom:"1px solid rgba(255,255,255,0.06)"}}>
+        {[["log","✏️ Log Session"],["history","📋 History"]].map(([id,lbl])=>(
+          <button key={id} onClick={()=>setSub(id)} style={{
+            flex:1,padding:"10px 8px",background:"transparent",border:"none",
+            borderBottom:`2px solid ${sub===id?accent:"transparent"}`,
+            color:sub===id?accent:"rgba(255,255,255,0.35)",
+            cursor:"pointer",fontFamily:T.mono,fontSize:"11px",transition:"all 0.18s",
+          }}>{lbl}</button>
+        ))}
+      </div>
+
+      <div style={{padding:"15px 20px"}}>
+        {sub==="log" && (
+          <div>
+            <div style={{...T.micro,color:accent,marginBottom:"15px"}}>
+              {editingKey?`EDITING — ${fmtDate(editingKey)}`:"NEW STUDY SESSION"}
+            </div>
+            <label style={{display:"block",marginBottom:"11px"}}>
+              <span style={T.label}>Date</span>
+              <input type="date" value={date} onChange={e=>setDate(e.target.value)} style={{...T.input,colorScheme:"dark"}}/>
+            </label>
+            <label style={{display:"block",marginBottom:"11px"}}>
+              <span style={T.label}>Hours Studied</span>
+              <input type="number" min="0.25" max="12" step="0.25" placeholder="e.g. 2.0"
+                value={hours} onChange={e=>setHours(e.target.value)} style={T.input}/>
+            </label>
+            <label style={{display:"block",marginBottom:"11px"}}>
+              <span style={T.label}>Topic / Focus Area</span>
+              <input type="text" placeholder="e.g. VNets, storage redundancy, RBAC…"
+                value={topic} onChange={e=>setTopic(e.target.value)} style={T.input}/>
+            </label>
+            <div style={{marginBottom:"13px"}}>
+              <span style={T.label}>Session Energy</span>
+              <div style={{display:"flex",gap:"5px"}}>
+                {MOODS.map((m,i)=>(
+                  <button key={i} onClick={()=>setMood(i)} style={{
+                    flex:1,padding:"7px 2px",cursor:"pointer",borderRadius:"7px",border:"none",
+                    transition:"all 0.18s",
+                    background:mood===i?`${accent}22`:"rgba(255,255,255,0.04)",
+                    outline:mood===i?`1px solid ${accent}`:"1px solid rgba(255,255,255,0.08)",
+                  }}>
+                    <div style={{fontSize:"16px"}}>{m}</div>
+                    <div style={{fontSize:"8px",color:mood===i?accent:"rgba(255,255,255,0.32)",
+                      fontFamily:T.mono,marginTop:"2px"}}>{MOOD_LABELS[i]}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label style={{display:"block",marginBottom:"15px"}}>
+              <span style={T.label}>Notes (optional)</span>
+              <textarea placeholder="Key takeaways, questions, what to revisit…"
+                value={note} onChange={e=>setNote(e.target.value)}
+                style={{...T.input,height:"72px",resize:"vertical",lineHeight:"1.55"}}/>
+            </label>
+            <button onClick={log} style={{
+              width:"100%",padding:"12px",borderRadius:"9px",border:"none",color:"#fff",
+              fontFamily:T.mono,fontSize:"13px",fontWeight:600,cursor:"pointer",letterSpacing:"0.5px",
+              transition:"background 0.3s",
+              background:saved?"linear-gradient(135deg,#2DC653,#1a9e40)":`linear-gradient(135deg,${accent},${accent}99)`,
+            }}>
+              {saved?"✓  Saved!":editingKey?"Update Session":"Log Session"}
+            </button>
+            {editingKey && (
+              <button onClick={()=>{setEditingKey(null);setHours("");setTopic("");setMood(3);setNote("");}}
+                style={{width:"100%",marginTop:"7px",padding:"9px",background:"transparent",border:"none",
+                  outline:"1px solid rgba(255,255,255,0.1)",borderRadius:"9px",
+                  color:"rgba(255,255,255,0.38)",cursor:"pointer",fontFamily:T.mono,fontSize:"11px"}}>
+                Cancel Edit
+              </button>
+            )}
+          </div>
+        )}
+
+        {sub==="history" && (
+          <div>
+            <div style={{...T.micro,color:accent,marginBottom:"13px"}}>{all.length} SESSIONS LOGGED</div>
+            {all.length===0 ? (
+              <div style={{textAlign:"center",padding:"44px 20px",opacity:0.28,fontFamily:T.mono,fontSize:"12px",lineHeight:1.8}}>
+                No sessions yet.<br/>Log your first one!
+              </div>
+            ) : all.map(s=>{
+              const wc=PLAN[Math.min((s.week||1)-1,7)].color;
+              return (
+                <div key={s.date} style={{background:"rgba(255,255,255,0.025)",borderLeft:`3px solid ${wc}`,
+                  border:`1px solid ${wc}1c`,borderRadius:"10px",padding:"11px 12px",marginBottom:"8px"}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:"8px"}}>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{display:"flex",alignItems:"center",gap:"6px",marginBottom:"2px"}}>
+                        <span style={{fontSize:"10px",fontFamily:T.mono,color:wc}}>W{s.week} · {fmtDate(s.date)}</span>
+                        <span style={{fontSize:"12px"}}>{MOODS[s.mood??3]}</span>
+                      </div>
+                      <div style={{fontSize:"18px",fontWeight:700,fontFamily:T.serif,marginBottom:"1px"}}>{s.hours}h</div>
+                      {s.topic&&<div style={{fontSize:"11px",opacity:0.62,marginTop:"1px"}}>{s.topic}</div>}
+                      {s.note&&<div style={{fontSize:"10px",opacity:0.38,marginTop:"2px",fontStyle:"italic",
+                        overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{s.note}</div>}
+                    </div>
+                    <div style={{display:"flex",gap:"5px",flexShrink:0}}>
+                      <button onClick={()=>edit(s)} style={{background:"rgba(255,255,255,0.06)",border:"none",
+                        outline:"1px solid rgba(255,255,255,0.09)",borderRadius:"5px",
+                        padding:"4px 7px",color:"rgba(255,255,255,0.55)",cursor:"pointer",fontSize:"11px"}}>✏️</button>
+                      <button onClick={()=>deleteSession(s.date)} style={{background:"rgba(255,60,60,0.08)",border:"none",
+                        outline:"1px solid rgba(255,60,60,0.18)",borderRadius:"5px",
+                        padding:"4px 7px",color:"#ff7070",cursor:"pointer",fontSize:"11px"}}>✕</button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─── STATS SCREEN ──────────────────────────────────────────────────────────── */
+
+function StatsScreen({ all, totalHours, weeklyHours, currentWeek, overallPct, streak, accent }) {
+  const n       = all.length;
+  const avgDay  = n?(totalHours/n).toFixed(1):"0.0";
+  const avgMood = n?Math.round(all.reduce((s,x)=>s+(x.mood??3),0)/n):3;
+
+  return (
+    <div className="fade-up" style={{padding:"15px 20px 36px"}}>
+      <div style={{...T.micro,color:accent,marginBottom:"13px"}}>STUDY ANALYTICS</div>
+
+      {/* Overview */}
+      <div style={{background:"rgba(255,255,255,0.03)",border:`1px solid ${accent}1e`,
+        borderRadius:"12px",padding:"15px",marginBottom:"11px"}}>
+        <div style={{display:"flex",justifyContent:"space-between",marginBottom:"6px"}}>
+          <span style={{fontSize:"12px",opacity:0.55,fontFamily:T.mono}}>Overall 60-Day Plan</span>
+          <span style={{fontSize:"12px",color:accent,fontFamily:T.mono}}>{overallPct}%</span>
+        </div>
+        <div style={{background:"rgba(255,255,255,0.08)",borderRadius:"4px",height:"6px",marginBottom:"15px"}}>
+          <div style={{background:`linear-gradient(90deg,${accent},#2DC653)`,borderRadius:"4px",
+            height:"100%",width:`${overallPct}%`,transition:"width 0.6s ease"}}/>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"8px"}}>
+          {[
+            ["Total Hours",    totalHours.toFixed(1)+"h"],
+            ["Avg / Session",  avgDay+"h"],
+            ["Day Streak",     streak+" 🔥"],
+            ["Avg Energy",     MOODS[avgMood]],
+            ["Sessions",       n],
+            ["Days Left",      Math.max(0,TOTAL_DAYS-n)],
+          ].map(([l,v])=>(
+            <div key={l} style={{background:"rgba(255,255,255,0.04)",borderRadius:"8px",padding:"10px 12px"}}>
+              <div style={{fontSize:"17px",fontWeight:700,fontFamily:T.serif}}>{v}</div>
+              <div style={{fontSize:"9px",opacity:0.42,fontFamily:T.mono,marginTop:"2px"}}>{l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Per-week bars */}
+      <div style={{background:"rgba(255,255,255,0.025)",border:"1px solid rgba(255,255,255,0.07)",
+        borderRadius:"12px",padding:"15px",marginBottom:"16px"}}>
+        <div style={{...T.micro,marginBottom:"14px"}}>HOURS PER WEEK · GOAL: {WEEKLY_GOAL}h</div>
+        {PLAN.map((w,i)=>{
+          const h  =weeklyHours[i]||0;
+          const pct=Math.min(100,(h/WEEKLY_GOAL)*100);
+          const now=w.week===currentWeek;
+          return (
+            <div key={i} style={{marginBottom:"10px"}}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:"3px",alignItems:"center"}}>
+                <span style={{fontSize:now?"10px":"11px",opacity:now?1:0.48,
+                  color:now?w.color:"inherit",fontFamily:now?T.mono:"inherit"}}>
+                  {w.icon} W{w.week} {w.theme}{now?" ← now":""}
+                </span>
+                <span style={{fontFamily:T.mono,fontSize:"10px",opacity:0.65,
+                  color:pct>=100?"#2DC653":"inherit"}}>{h.toFixed(1)}h{pct>=100?" ✓":""}</span>
+              </div>
+              <div style={{background:"rgba(255,255,255,0.07)",borderRadius:"3px",height:"5px"}}>
+                <div style={{background:pct>=100?"#2DC653":w.color,borderRadius:"3px",
+                  height:"100%",width:`${pct}%`,transition:"width 0.5s ease",opacity:h===0?0.15:1}}/>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Reset button */}
+      <div style={{textAlign:"center"}}>
+        <button onClick={()=>{ if(confirm("Reset all study data? This cannot be undone.")){localStorage.removeItem(STORAGE_KEY);location.reload();} }}
+          style={{background:"transparent",border:"none",
+            outline:"1px solid rgba(255,80,80,0.2)",borderRadius:"7px",padding:"7px 16px",
+            color:"rgba(255,100,100,0.55)",cursor:"pointer",fontFamily:T.mono,fontSize:"10px",
+            letterSpacing:"0.5px",transition:"all 0.18s"}}
+          onMouseEnter={e=>{e.currentTarget.style.color="rgba(255,100,100,0.9)";e.currentTarget.style.outlineColor="rgba(255,80,80,0.5)";}}
+          onMouseLeave={e=>{e.currentTarget.style.color="rgba(255,100,100,0.55)";e.currentTarget.style.outlineColor="rgba(255,80,80,0.2)";}}>
+          ⚠ Reset All Data
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── MOUNT ─────────────────────────────────────────────────────────────────── */
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
